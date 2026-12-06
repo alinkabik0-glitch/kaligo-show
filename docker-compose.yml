@@ -1,0 +1,44 @@
+﻿services:
+  db:
+    image: postgres:16-alpine
+    container_name: kaligo_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: kaligo_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kaligo_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: kaligo_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://postgres:password@db:5432/kaligo_db?schema=public"
+      PORT: 3000
+      JWT_SECRET: "kaligo_super_secret_key_2026"
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build: ./kaligo
+    container_name: kaligo_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+volumes:
+  postgres_data:

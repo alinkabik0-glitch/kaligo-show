@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  ARTIST
+  ADMIN
+}
+
+enum OrderStatus {
+  NEW
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String           @id @default(uuid())
+  email        String           @unique
+  passwordHash String
+  fullName     String
+  phone        String
+  role         Role             @default(CLIENT)
+  createdAt    DateTime         @default(now())
+
+  orders       Order[]
+  schedules    ArtistSchedule[]
+  reviews      Review[]
+}
+
+model Show {
+  id           String      @id @default(uuid())
+  numberCode   String
+  title        String
+  subtitle     String
+  description  String
+  eventTag     String
+  venue        String      @default("Любая площадка")
+  dancersRange String      @default("от 2 до 6 артисток")
+  duration     String      @default("03:30 мин")
+  price        Int
+  image        String
+  videoUrl     String?
+  category     String      @default("stage")
+
+  orderItems   OrderItem[]
+}
+
+model Costume {
+  id             String      @id @default(uuid())
+  title          String
+  theme          String
+  description    String
+  hourlyRate     Int
+  availableCount Int         @default(6)
+  imageUrl       String
+
+  orderItems     OrderItem[]
+}
+
+model Order {
+  id            String           @id @default(uuid())
+  orderNumber   String           @unique
+  clientId      String
+  client        User             @relation(fields: [clientId], references: [id])
+  eventDate     DateTime
+  venueName     String
+  distanceKm    Int              @default(0)
+  totalAmount   Int
+  paymentMethod String           @default("on_site_contract")
+  status        OrderStatus      @default(NEW)
+  createdAt     DateTime         @default(now())
+
+  items         OrderItem[]
+  schedules     ArtistSchedule[]
+}
+
+model OrderItem {
+  id           String   @id @default(uuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemType     String
+  showId       String?
+  show         Show?    @relation(fields: [showId], references: [id])
+  costumeId    String?
+  costume      Costume? @relation(fields: [costumeId], references: [id])
+  dancersCount Int      @default(3)
+  hoursCount   Int      @default(1)
+  subtotal     Int
+}
+
+model ArtistSchedule {
+  id              String   @id @default(uuid())
+  scheduleType    String   @default("event")
+  title           String
+  venue           String
+  eventDate       DateTime
+  callTime        String
+  stageTime       String
+  assignedCostume String
+  orderId         String?
+  order           Order?   @relation(fields: [orderId], references: [id])
+  artistId        String
+  artist          User     @relation(fields: [artistId], references: [id])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  author     String
+  eventTitle String
+  rating     Int      @default(5)
+  text       String
+  createdAt  DateTime @default(now())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+}
+
+model CallbackRequest {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String
+  message   String
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+}
